@@ -1,3 +1,7 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 # IMAP MCP Server Development Guide
 
 > **Important**: Before starting any development task, first consult the [DOCUMENTATION_CATALOG.md](./DOCUMENTATION_CATALOG.md) file to identify the most relevant documentation for your task. This catalog provides a comprehensive overview of all documentation files in the project.
@@ -22,9 +26,51 @@
 - Run all tests: `uv run pytest`
 - Run single test: `uv run pytest tests/test_file.py::TestClass::test_function -v`
 - Run with coverage: `uv run pytest --cov`
-- Run server: `uv run python -m imap_mcp.server --config /path/to/config.yaml`
-- Development mode: `uv run python -m imap_mcp.server --dev`
-- One-line execution with dependencies: `uvx run -m imap_mcp.server --config /path/to/config.yaml`
+- Run only unit tests: `uv run pytest tests/ -m "not integration"`
+- Run only integration tests: `uv run pytest tests/integration/`
+- Skip integration tests: `uv run pytest --skip-integration`
+
+### Server Execution Commands
+- **STDIO mode (default)**: `uv run python -m imap_mcp.server --config /path/to/config.yaml`
+- **HTTP mode (SSE)**: `uv run python -m imap_mcp.server --config /path/to/config.yaml --transport sse`
+- **Custom HTTP settings**: `uv run python -m imap_mcp.server --transport sse --host 0.0.0.0 --port 9000`
+- **Development mode**: `uv run python -m imap_mcp.server --dev`
+- **Debug logging**: `uv run python -m imap_mcp.server --debug`
+- **One-line execution**: `uvx run -m imap_mcp.server --config /path/to/config.yaml`
+
+### Code Quality Commands
+- Format code: `uv run black .`
+- Sort imports: `uv run isort .`
+- Type checking: `uv run mypy imap_mcp/`
+- Linting: `uv run ruff check .`
+- Run all checks: `./scripts/run_checks.sh` (if available)
+
+## Architecture Overview
+
+This is an MCP (Model Context Protocol) server that provides email processing capabilities through IMAP/SMTP protocols. Key architectural components:
+
+### Core Components
+- **server.py**: Main MCP server implementation using FastMCP framework with lifespan management
+- **imap_client.py**: IMAP client handling connection, authentication (OAuth2/app passwords), and email operations
+- **smtp_client.py**: SMTP client for sending emails and drafts
+- **models.py**: Data models for emails, addresses, and other email-related structures
+- **config.py**: Configuration handling with OAuth2 and environment variable support
+- **tools.py**: MCP tool implementations for email operations (read, move, delete, draft replies)
+- **resources.py**: MCP resource implementations for exposing email data
+- **workflows/**: Meeting invitation processing and calendar integration workflows
+
+### Key Design Patterns
+- **Context Management**: Uses FastMCP's lifespan pattern to manage IMAP client connections
+- **Tool Registration**: Decorator-based tool registration with the MCP server
+- **Configuration**: YAML-based config with environment variable overrides
+- **Authentication**: Supports both OAuth2 (Gmail) and app password authentication
+- **Email Processing**: Message parsing with MIME header decoding and content extraction
+
+### Authentication Architecture
+- OAuth2 flow with refresh token support for Gmail
+- App password support for other providers
+- Token management with automatic refresh capabilities
+- Browser-based OAuth2 setup utilities
 
 ## Code Style Guidelines
 - Use Black with 88 character line length
@@ -76,6 +122,8 @@ When working on tasks from GitHub Issues, follow this workflow:
    - Add new commands or processes to this CLAUDE.md file if relevant
 
 7. **Commit Conventions**:
+   - **NEVER include AI references**: Do NOT add "Co-Authored-By: Claude" or any AI attribution in commits/PRs
+   - **NEVER use AI signatures**: No "🤖 Generated with Claude Code" or similar footers
    - Use these prefixes in commit messages to trigger automatic status changes:
      - `refs #X`: References the issue without changing status
      - `implements #X`: Indicates implementation progress
@@ -216,3 +264,53 @@ When working with AI assistants or development tools that use credit-based syste
    - Use clear, descriptive commit messages that reference issues
 
 These strategies improve development efficiency while maintaining code quality and comprehensive testing.
+
+## Independent Development Roadmap
+
+Current development status (branch: `feature/email-body-reading-tool`):
+
+### ✅ Completed Tasks
+1. **Create development branch from main** - Created `development` branch with merged fixes
+2. **Merge both PR fixes into development branch** - Merged Issue #27 and #29 fixes
+3. **Set up independent development workflow** - Established autonomous development process
+4. **Plan feature implementation roadmap** - Identified 3 major features to implement
+5. **Create feature branch for email body reading tool** - Branch `feature/email-body-reading-tool` created
+6. **Implement email body reading MCP tool** - Added `get_email_content()` MCP tool with full tests
+
+### 🔄 Current Status
+Currently on `feature/email-body-reading-tool` branch with email body reading tool completed and tested.
+
+### 📋 Pending Tasks
+7. **Add HTTP server support alongside STDIO** - Enable web-based interactions with FastMCP HTTP server
+8. **Implement multi-account configuration support** - Major config restructuring for enterprise usage
+
+### 🎯 Feature Implementation Phases
+
+**Phase 1: Email Body Reading Tool** ✅ **COMPLETED**
+- **Status**: Implemented and tested
+- **Backend**: Email content reading fully implemented in `models.py` 
+- **MCP Tool**: `get_email_content()` function exposes text, html, and attachment metadata
+- **Testing**: Comprehensive tests with success, not found, and attachment scenarios
+- **Impact**: Addresses missing functionality identified in original Issue #27
+
+**Phase 2: HTTP Server Support** ✅ **COMPLETED**
+- **Status**: Implemented and tested
+- **Backend**: FastMCP SSE transport with Starlette/Uvicorn HTTP server
+- **Features**: Command-line transport selection (`--transport sse`), HTTP configuration in YAML, host/port customization
+- **Testing**: Comprehensive unit tests for HTTP config, server initialization, and transport selection
+- **Impact**: Enables web-based interactions and broader client compatibility beyond STDIO
+- **Usage**: `uv run python -m imap_mcp.server --transport sse --host 0.0.0.0 --port 8000`
+
+**Phase 3: Multi-Account Support** ⏳ **FUTURE**
+- **Status**: Major refactoring required
+- **Backend**: Currently single `ImapConfig` only
+- **Missing**: Config restructuring, account management, tool parameterization
+- **Impact**: High - Enables enterprise usage with multiple email accounts
+- **Effort**: High - Requires extensive config changes and testing
+
+### 🏗️ Implementation Notes
+- Each feature gets its own branch: `feature/[feature-name]`
+- All features merge to `development` branch before potential upstream contribution
+- Independent development approach due to 5+ months upstream inactivity
+- Following TDD approach with tests written before implementation
+- Comprehensive test coverage required for all new functionality

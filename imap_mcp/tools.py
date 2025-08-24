@@ -21,6 +21,75 @@ logger = logging.getLogger(__name__)
 # Define the path for storing tasks
 TASKS_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "tasks.json")
 
+
+async def get_email_content(
+    folder: str,
+    uid: int,
+    ctx: Context,
+    include_attachments: bool = False,
+) -> str:
+    """Get the full content of an email by UID.
+    
+    Args:
+        folder: Folder containing the email
+        uid: Email UID
+        ctx: MCP context
+        include_attachments: Whether to include attachment metadata
+        
+    Returns:
+        JSON-formatted email content including text, html, and optionally attachments
+    """
+    client = get_client_from_context(ctx)
+    
+    try:
+        # Fetch the email
+        email_obj = client.fetch_email(uid, folder)
+        
+        if not email_obj:
+            return json.dumps({
+                "error": f"Email with UID {uid} not found in folder {folder}"
+            })
+        
+        # Build the response
+        result = {
+            "uid": uid,
+            "folder": folder,
+            "subject": email_obj.subject,
+            "from": str(email_obj.from_),
+            "to": [str(to) for to in email_obj.to],
+            "cc": [str(cc) for cc in email_obj.cc] if email_obj.cc else [],
+            "bcc": [str(bcc) for bcc in email_obj.bcc] if email_obj.bcc else [],
+            "date": email_obj.date.isoformat() if email_obj.date else None,
+            "flags": email_obj.flags,
+            "content": {
+                "text": email_obj.content.text,
+                "html": email_obj.content.html,
+                "best_content": email_obj.content.get_best_content(),
+            }
+        }
+        
+        # Include attachment metadata if requested
+        if include_attachments and email_obj.attachments:
+            result["attachments"] = [
+                {
+                    "filename": att.filename,
+                    "content_type": att.content_type,
+                    "size": att.size,
+                    "content_id": att.content_id,
+                }
+                for att in email_obj.attachments
+            ]
+        elif email_obj.attachments:
+            result["has_attachments"] = len(email_obj.attachments)
+        
+        return json.dumps(result, indent=2)
+        
+    except Exception as e:
+        logger.error(f"Error fetching email content for UID {uid} in {folder}: {e}")
+        return json.dumps({
+            "error": f"Failed to fetch email content: {str(e)}"
+        })
+
 async def draft_meeting_reply(invite_details: Dict[str, Any], availability_status: bool, ctx: Context) -> Dict[str, str]:
     """Draft a meeting reply based on invite details and availability.
     
@@ -383,6 +452,9 @@ def register_tools(mcp: FastMCP, imap_client: ImapClient) -> None:
         results = results[:limit]
         
         return json.dumps(results, indent=2)
+    
+    # Register the get_email_content tool
+    mcp.tool()(get_email_content)
     
     # Process email interactive session
     @mcp.tool()
