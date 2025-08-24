@@ -278,11 +278,21 @@ Current development status (branch: `feature/email-body-reading-tool`):
 6. **Implement email body reading MCP tool** - Added `get_email_content()` MCP tool with full tests
 
 ### 🔄 Current Status
-Currently on `feature/email-body-reading-tool` branch with email body reading tool completed and tested.
+Both Phase 1 (Email Body Reading) and Phase 2 (HTTP Server Support) are completed and merged to `development` branch. 
 
-### 📋 Pending Tasks
-7. **Add HTTP server support alongside STDIO** - Enable web-based interactions with FastMCP HTTP server
-8. **Implement multi-account configuration support** - Major config restructuring for enterprise usage
+**Ready for new feature development** - Major features are implemented, system is stable for additional enhancements.
+
+### 📋 Available Next Steps
+**Major Features (Future):**
+- **Multi-Account Support** - Documented as Issue #31, deferred due to complexity
+
+**Smaller Enhancements (Ready to implement):**
+- Enhanced email search capabilities  
+- OAuth2 token refresh automation
+- Advanced error handling and retry logic
+- Email attachment handling improvements
+- Draft management enhancements
+- Integration tests for HTTP server endpoints
 
 ### 🎯 Feature Implementation Phases
 
@@ -301,12 +311,12 @@ Currently on `feature/email-body-reading-tool` branch with email body reading to
 - **Impact**: Enables web-based interactions and broader client compatibility beyond STDIO
 - **Usage**: `uv run python -m imap_mcp.server --transport sse --host 0.0.0.0 --port 8000`
 
-**Phase 3: Multi-Account Support** ⏳ **FUTURE**
-- **Status**: Major refactoring required
-- **Backend**: Currently single `ImapConfig` only
-- **Missing**: Config restructuring, account management, tool parameterization
-- **Impact**: High - Enables enterprise usage with multiple email accounts
-- **Effort**: High - Requires extensive config changes and testing
+**Phase 3: Multi-Account Support** 📋 **DEFERRED**
+- **Status**: Documented as Issue #31 for future implementation
+- **Scope**: Major refactoring - config restructuring, connection pooling, tool parameterization
+- **Impact**: High - Enables enterprise usage with multiple email accounts  
+- **Effort**: High - Requires extensive changes (~2-3 weeks)
+- **GitHub Issue**: [#31 Feature: Multi-Account Configuration Support](https://github.com/non-dirty/imap-mcp/issues/31)
 
 ### 🏗️ Implementation Notes
 - Each feature gets its own branch: `feature/[feature-name]`
