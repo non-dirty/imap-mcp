@@ -102,11 +102,35 @@ class ImapConfig:
 
 
 @dataclass
+class HttpServerConfig:
+    """HTTP server configuration for SSE transport."""
+    
+    host: str = "localhost"
+    port: int = 8000
+    debug: bool = False
+    
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "HttpServerConfig":
+        """Create configuration from dictionary."""
+        return cls(
+            host=data.get("host", "localhost"),
+            port=data.get("port", 8000),
+            debug=data.get("debug", False),
+        )
+
+
+@dataclass
 class ServerConfig:
     """MCP server configuration."""
     
     imap: ImapConfig
     allowed_folders: Optional[List[str]] = None
+    http: HttpServerConfig = None
+    
+    def __post_init__(self) -> None:
+        """Initialize default HTTP config if not provided."""
+        if self.http is None:
+            self.http = HttpServerConfig()
     
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "ServerConfig":
@@ -114,6 +138,7 @@ class ServerConfig:
         return cls(
             imap=ImapConfig.from_dict(data.get("imap", {})),
             allowed_folders=data.get("allowed_folders"),
+            http=HttpServerConfig.from_dict(data.get("http", {})),
         )
 
 

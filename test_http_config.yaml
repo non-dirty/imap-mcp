@@ -1,0 +1,15 @@
+imap:
+  host: imap.example.com
+  port: 993
+  username: test@example.com
+  password: test_password
+  use_ssl: true
+
+http:
+  host: localhost
+  port: 8000
+  debug: true
+
+allowed_folders:
+  - INBOX
+  - Sent

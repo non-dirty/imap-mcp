@@ -137,6 +137,23 @@ def main() -> None:
         help="Enable debug logging",
     )
     parser.add_argument(
+        "--transport",
+        choices=["stdio", "sse"],
+        default="stdio",
+        help="Transport protocol to use (stdio or sse for HTTP)",
+    )
+    parser.add_argument(
+        "--host",
+        default="localhost",
+        help="Host to bind to when using SSE transport (default: localhost)",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=8000,
+        help="Port to bind to when using SSE transport (default: 8000)",
+    )
+    parser.add_argument(
         "--version",
         action="store_true",
         help="Show version information and exit",
@@ -152,9 +169,29 @@ def main() -> None:
     
     server = create_server(args.config, args.debug)
     
+    # Configure HTTP settings if using SSE transport
+    if args.transport == "sse":
+        # Use config file settings or command line arguments
+        host = args.host if args.host != "localhost" else server._config.http.host
+        port = args.port if args.port != 8000 else server._config.http.port
+        
+        server.settings.host = host
+        server.settings.port = port
+        server.settings.debug = server._config.http.debug
+        
+        logger.info(f"Starting HTTP server on {host}:{port}...")
+        logger.info("SSE endpoint available at: /sse")
+        logger.info("Messages endpoint available at: /messages/")
+        if server._config.http.debug:
+            logger.info("Debug mode enabled for HTTP server")
+    else:
+        logger.info("Starting STDIO server...")
+    
     # Start the server
-    logger.info("Starting server{}...".format(" in development mode" if args.dev else ""))
-    server.run()
+    if args.dev:
+        logger.info("Development mode enabled")
+    
+    server.run(transport=args.transport)
     
     
 if __name__ == "__main__":
