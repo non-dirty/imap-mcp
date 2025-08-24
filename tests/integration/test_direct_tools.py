@@ -21,9 +21,10 @@ pytestmark = pytest.mark.integration
 
 # Import the IMAP client and tools
 from imap_mcp.imap_client import ImapClient
-from imap_mcp.config import Config
-from imap_mcp.models import Context
-from imap_mcp.tools import search_emails as search_emails_tool
+from imap_mcp.config import load_config
+from mcp.server.fastmcp import Context
+# NOTE: Tools cannot be imported directly as they are MCP tool functions
+# from imap_mcp.tools import search_emails as search_emails_tool
 
 
 class TestDirectToolsIntegration:
@@ -33,7 +34,7 @@ class TestDirectToolsIntegration:
     async def imap_client(self):
         """Create and yield an IMAP client connected to Gmail."""
         # Load config from the default location
-        config = Config.load_config()
+        config = load_config()
         
         # Create IMAP client
         client = ImapClient(config.email)

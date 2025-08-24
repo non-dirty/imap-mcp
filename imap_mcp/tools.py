@@ -21,6 +21,34 @@ logger = logging.getLogger(__name__)
 # Define the path for storing tasks
 TASKS_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "tasks.json")
 
+async def draft_meeting_reply(invite_details: Dict[str, Any], availability_status: bool, ctx: Context) -> Dict[str, str]:
+    """Draft a meeting reply based on invite details and availability.
+    
+    Args:
+        invite_details: Dictionary containing invite details
+        availability_status: Boolean indicating availability (True=accept, False=decline)
+        ctx: MCP context
+        
+    Returns:
+        Dictionary with reply_subject and reply_body
+    """
+    from imap_mcp.workflows.meeting_reply import generate_meeting_reply_content
+    
+    # Convert boolean to availability dict format expected by generate_meeting_reply_content
+    availability_dict = {
+        "available": availability_status,
+        "reason": "Available" if availability_status else "Not available"
+    }
+    
+    # Generate the reply content
+    reply_content = generate_meeting_reply_content(invite_details, availability_dict)
+    
+    return {
+        "reply_subject": reply_content.get("reply_subject", "Re: Meeting"),
+        "reply_body": reply_content.get("reply_body", "")
+    }
+
+
 def register_tools(mcp: FastMCP, imap_client: ImapClient) -> None:
     """Register MCP tools.
     
