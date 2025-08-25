@@ -1,198 +1,140 @@
-# IMAP MCP Server
+# IMAP MCP Server (Community Fork)
 
-A Model Context Protocol (MCP) server that enables AI assistants to check email, process messages, and learn user preferences through interaction.
+> **Community Maintained**: This is an actively maintained community fork. The [original project](https://github.com/non-dirty/imap-mcp) has been inactive since April 2025. See [COMMUNITY_FORK_STATUS.md](./docs/COMMUNITY_FORK_STATUS.md) for details.
 
-## Overview
+A Model Context Protocol (MCP) server that enables AI assistants to interact with email accounts through IMAP/SMTP protocols.
 
-This project implements an MCP server that interfaces with IMAP email servers to provide the following capabilities:
+## What This Does
 
-- Email browsing and searching
-- Email organization (moving, tagging, marking)
-- Email composition and replies
-- Interactive email processing and learning user preferences
-- Automated email summarization and categorization
-- Support for multiple IMAP providers
+This MCP server allows AI assistants (like Claude) to:
 
-The IMAP MCP server is designed to work with Claude or any other MCP-compatible assistant, allowing them to act as intelligent email assistants that learn your preferences over time.
+- **Read emails** from your IMAP account (Gmail, Outlook, etc.)
+- **Send and reply** to emails via SMTP
+- **Organize emails** (move between folders, mark as read/unread, delete)
+- **Search and filter** messages across folders
+- **Draft management** with proper email threading
 
-## Features
+The server acts as a secure bridge between AI assistants and your email account using the Model Context Protocol standard.
 
-- **Email Authentication**: Secure access to IMAP servers with various authentication methods
-- **Email Browsing**: List folders and messages with filtering options 
-- **Email Content**: Read message contents including text, HTML, and attachments 
-- **Email Actions**: Move, delete, mark as read/unread, flag messages 
-- **Email Composition**: Draft and save replies to messages with proper formatting
-  - Support for plain text and HTML replies
-  - Reply-all functionality with CC support
-  - Proper threading with In-Reply-To and References headers
-  - Save drafts to appropriate folders
-- **Search**: Basic search capabilities across folders 
-- **Interaction Patterns**: Structured patterns for processing emails and learning preferences (planned)
-- **Learning Layer**: Record and analyze user decisions to predict future actions (planned)
+## Current Features
 
-## Current Project Structure
+### ✅ Implemented
+- **OAuth2 Authentication**: Secure Gmail access with app password fallback for other providers
+- **Email Operations**: Read, search, move, delete, mark as read/unread
+- **Email Composition**: Send replies and drafts with proper threading
+- **Multiple Transports**: STDIO (default) and HTTP/SSE server modes
+- **Full Email Content**: Access to text, HTML, and attachment metadata
+- **Multi-Provider Support**: Gmail, Outlook, and other IMAP servers
 
-The project is currently organized as follows:
+### 🔄 Planned Features
+- Multi-account configuration support
+- Enhanced search and filtering capabilities
+- Email categorization and summarization
+- Learning user preferences over time
 
-```
-.
-├── examples/              # Example configurations
-│   └── config.yaml.example
-├── imap_mcp/              # Source code
-│   ├── __init__.py
-│   ├── config.py          # Configuration handling
-│   ├── imap_client.py     # IMAP client implementation
-│   ├── models.py          # Data models
-│   ├── resources.py       # MCP resources implementation
-│   ├── server.py          # Main server implementation
-│   └── tools.py           # MCP tools implementation
-├── tests/                 # Test suite
-│   ├── __init__.py
-│   └── test_models.py
-├── INSTALLATION.md        # Detailed installation guide
-├── pyproject.toml         # Project configuration
-└── README.md              # This file
-```
-
-## Getting Started
+## Quick Start
 
 ### Prerequisites
-
-- Python 3.8 or higher
-- An IMAP-enabled email account (Gmail recommended)
-- [uv](https://docs.astral.sh/uv/) for package management and running Python scripts
+- Python 3.10+ 
+- An IMAP-enabled email account
+- [uv](https://docs.astral.sh/uv/) for package management
 
 ### Installation
 
-1. Install uv if you haven't already:
+1. **Clone and install:**
    ```bash
-   curl -LsSf https://astral.sh/uv/install.sh | sh
-   ```
-
-2. Clone and install the package:
-   ```bash
-   git clone https://github.com/non-dirty/imap-mcp.git
+   git clone https://github.com/Plenvorik/imap-mcp.git
    cd imap-mcp
-   uv venv
-   source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+   uv venv && source .venv/bin/activate
    uv pip install -e ".[dev]"
    ```
 
-### Gmail Configuration
-
-1. Create a config file:
+2. **Configure email account:**
    ```bash
    cp config.sample.yaml config.yaml
+   # Edit config.yaml with your email settings
    ```
 
-2. Set up Gmail OAuth2 credentials:
-   - Go to [Google Cloud Console](https://console.cloud.google.com/)
-   - Create a new project or select existing one
-   - Enable the Gmail API
-   - Create OAuth2 credentials (Desktop Application type)
-   - Download the client configuration
-
-3. Update `config.yaml` with your Gmail settings:
-   ```yaml
-   imap:
-     host: imap.gmail.com
-     port: 993
-     username: your-email@gmail.com
-     use_ssl: true
-     oauth2:
-       client_id: YOUR_CLIENT_ID
-       client_secret: YOUR_CLIENT_SECRET
-       refresh_token: YOUR_REFRESH_TOKEN
+3. **Run the server:**
+   ```bash
+   # STDIO mode (for MCP clients)
+   uv run python -m imap_mcp.server --config config.yaml
+   
+   # HTTP mode (for web interfaces)
+   uv run python -m imap_mcp.server --config config.yaml --transport sse
    ```
 
-### Usage
+See [INSTALLATION.md](./docs/INSTALLATION.md) for detailed setup instructions and [GMAIL_SETUP.md](./docs/GMAIL_SETUP.md) for Gmail-specific configuration.
 
-#### Checking Email
+## Usage Examples
 
-To list emails in your inbox:
-```bash
-uv run list_inbox.py --config config.yaml --folder INBOX --limit 10
+### Basic Email Operations
+```python
+# List emails in inbox
+mcp_client.list_messages(folder="INBOX", limit=10)
+
+# Get email content
+mcp_client.get_email_content(folder="INBOX", uid=123)
+
+# Reply to an email
+mcp_client.draft_reply(folder="INBOX", uid=123, content="Reply text")
+
+# Move email to folder
+mcp_client.move_message(uid=123, from_folder="INBOX", to_folder="Archive")
 ```
 
-Available options:
-- `--folder`: Specify which folder to check (default: INBOX)
-- `--limit`: Maximum number of emails to display (default: 10)
-- `--verbose`: Enable detailed logging output
+### Server Modes
 
-#### Starting the MCP Server
-
-To start the IMAP MCP server:
+**STDIO Mode** (default - for MCP clients):
 ```bash
-uv run imap_mcp.server --config config.yaml
+uv run python -m imap_mcp.server --config config.yaml
 ```
 
-For development mode with debugging:
+**HTTP Mode** (for web interfaces):
 ```bash
-uv run imap_mcp.server --dev
-```
-
-#### Managing OAuth2 Tokens
-
-To refresh your OAuth2 token:
-```bash
-uv run imap_mcp.auth_setup refresh-token --config config.yaml
-```
-
-To generate a new OAuth2 token:
-```bash
-uv run imap_mcp.auth_setup generate-token --config config.yaml
+uv run python -m imap_mcp.server --config config.yaml --transport sse --port 8000
 ```
 
 ## Development
 
-### Setting Up Development Environment
-
-```bash
-# Set up virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install development dependencies
-pip install -e ".[dev]"
-```
-
 ### Running Tests
-
 ```bash
-pytest
+uv run pytest                    # All tests
+uv run pytest --skip-integration # Skip integration tests
+uv run pytest --cov             # With coverage
 ```
 
-## Security Considerations
+### Code Quality
+```bash
+uv run black .     # Format code
+uv run isort .     # Sort imports
+uv run mypy imap_mcp/  # Type checking
+uv run ruff check .    # Linting
+```
 
-This MCP server requires access to your email account, which contains sensitive personal information. Please be aware of the following security considerations:
+## Security
 
-- Store email credentials securely using environment variables or secure credential storage
-- Consider using app-specific passwords instead of your main account password
-- Limit folder access to only what's necessary for your use case
-- Review the permissions granted to the server in your email provider's settings
-
-## Project Roadmap
-
-- [x] Project initialization and repository setup
-- [x] Basic IMAP integration
-- [x] Email resource implementation
-- [x] Email tool implementation
-- [x] Email reply and draft functionality
-- [ ] User preference learning implementation
-- [ ] Advanced search capabilities
-- [ ] Multi-account support
-- [ ] Integration with major email providers
+- **OAuth2 recommended**: Use OAuth2 for Gmail (more secure than passwords)
+- **App passwords**: For non-OAuth2 providers, use app-specific passwords
+- **Local storage**: Credentials stored locally, never transmitted to third parties
+- **Folder restrictions**: Configure access only to needed email folders
 
 ## Contributing
 
-Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+This is a community-maintained fork. Contributions welcome!
+
+1. Fork the repository
+2. Create a feature branch
+3. Add tests for new functionality
+4. Ensure all tests pass: `uv run pytest`
+5. Submit a pull request
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+MIT License - see [LICENSE](LICENSE) for details.
 
 ## Acknowledgments
 
-- [Model Context Protocol](https://modelcontextprotocol.io/) for providing the framework
-- [Anthropic](https://www.anthropic.com/) for developing Claude
-- Various Python IMAP libraries that make this project possible
+- Original project by [non-dirty](https://github.com/non-dirty/imap-mcp)
+- [Model Context Protocol](https://modelcontextprotocol.io/) framework
+- [Anthropic](https://www.anthropic.com/) for Claude and MCP development

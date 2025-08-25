@@ -1,0 +1,123 @@
+name: Tests & Coverage
+
+on:
+  pull_request:
+    branches: [ main, development ]
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11"]
+
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ matrix.python-version }}
+        
+    - name: Install uv
+      run: |
+        curl -LsSf https://astral.sh/uv/install.sh | sh
+        echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+        
+    - name: Create virtual environment
+      run: uv venv
+      
+    - name: Install dependencies
+      run: |
+        uv pip install -e ".[dev]"
+        
+    - name: Run unit tests with coverage
+      run: |
+        source .venv/bin/activate
+        echo "Running unit tests with coverage analysis..."
+        
+        # Run unit tests (skip integration tests in CI) with coverage
+        uv run pytest tests/ --ignore=tests/integration/ \
+          --cov=imap_mcp \
+          --cov-report=term-missing \
+          --cov-report=xml \
+          --cov-report=html \
+          --cov-fail-under=60 \
+          --no-header \
+          -v
+          
+        echo "Unit tests completed with coverage check! ✅"
+        
+    - name: Generate coverage badge
+      if: matrix.python-version == '3.10'
+      run: |
+        source .venv/bin/activate
+        # Extract coverage percentage
+        COVERAGE=$(uv run coverage report --format=total)
+        echo "Coverage: ${COVERAGE}%"
+        echo "COVERAGE_PERCENTAGE=${COVERAGE}" >> $GITHUB_ENV
+        
+    - name: Upload coverage reports
+      if: matrix.python-version == '3.10'
+      uses: codecov/codecov-action@v4
+      with:
+        file: ./coverage.xml
+        fail_ci_if_error: false
+        verbose: true
+        
+    - name: Comment PR with coverage
+      if: github.event_name == 'pull_request' && matrix.python-version == '3.10'
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const fs = require('fs');
+          
+          // Read coverage report
+          let coverage = 'Coverage data not available';
+          try {
+            const coverageOutput = await exec.exec('uv', ['run', 'coverage', 'report', '--format=total'], {silent: true});
+            coverage = coverageOutput.stdout.trim() + '%';
+          } catch (error) {
+            coverage = process.env.COVERAGE_PERCENTAGE + '%' || 'Unknown';
+          }
+          
+          const comment = `## 📊 Test Coverage Report
+          
+          **Coverage**: ${coverage}
+          **Requirement**: ≥60%
+          **Status**: ${coverage >= '60%' ? '✅ PASSED' : '❌ FAILED'}
+          
+          ${coverage < '60%' ? '⚠️ **Coverage below required threshold!** Please add tests to reach 60% coverage.' : '🎉 **Good coverage!** Tests provide solid foundation.'}
+          `;
+          
+          // Post comment on PR
+          github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: comment
+          });
+
+    - name: Integration tests check
+      if: matrix.python-version == '3.10'
+      run: |
+        source .venv/bin/activate
+        echo "Checking integration tests syntax (no execution in CI)..."
+        
+        # Check integration tests can be imported (syntax check)
+        uv run python -c "
+        import sys
+        sys.path.append('tests/integration')
+        try:
+            import test_gmail_integration
+            import test_oauth2_gmail
+            print('✅ Integration tests syntax OK')
+        except ImportError as e:
+            print(f'⚠️  Integration test import issue: {e}')
+        except SyntaxError as e:
+            print(f'❌ Integration test syntax error: {e}')
+            sys.exit(1)
+        "
+        
+        echo "Integration tests syntax check completed! ✅"

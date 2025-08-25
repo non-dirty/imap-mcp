@@ -34,9 +34,9 @@ def temp_credentials_file(sample_client_config):
     with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".json") as f:
         json.dump(sample_client_config, f)
         temp_file_path = f.name
-    
+
     yield temp_file_path
-    
+
     # Clean up
     if os.path.exists(temp_file_path):
         os.unlink(temp_file_path)
@@ -49,9 +49,9 @@ def test_oauth2_config_init():
         token_file="token.json",
         scopes=["https://mail.google.com/"],
         client_id="test_id",
-        client_secret="test_secret"
+        client_secret="test_secret",
     )
-    
+
     assert config.credentials_file == "test.json"
     assert config.token_file == "token.json"
     assert config.scopes == ["https://mail.google.com/"]
@@ -64,14 +64,14 @@ def test_from_server_config():
     # Create a mock ServerConfig object with the oauth2 property
     server_config = mock.MagicMock(spec=ServerConfig)
     server_config.oauth2 = {
-        "credentials_file": "client_secret.json", 
+        "credentials_file": "client_secret.json",
         "token_file": "custom_token.json",
-        "scopes": ["https://mail.google.com/", "custom_scope"]
+        "scopes": ["https://mail.google.com/", "custom_scope"],
     }
     server_config.password = "test_password"
-    
+
     oauth2_config = OAuth2Config.from_server_config(server_config)
-    
+
     assert oauth2_config.credentials_file == "client_secret.json"
     assert oauth2_config.token_file == "custom_token.json"
     assert oauth2_config.scopes == ["https://mail.google.com/", "custom_scope"]
@@ -83,9 +83,9 @@ def test_from_server_config_defaults():
     server_config = mock.MagicMock(spec=ServerConfig)
     server_config.oauth2 = None
     server_config.password = "test_password"
-    
+
     oauth2_config = OAuth2Config.from_server_config(server_config)
-    
+
     assert oauth2_config.credentials_file == ""
     assert oauth2_config.token_file == "gmail_token.json"
     assert oauth2_config.scopes == ["https://mail.google.com/"]
@@ -98,16 +98,19 @@ def test_from_server_config_with_env_vars():
     server_config.oauth2 = {
         "credentials_file": "client_secret.json",
         "token_file": "token.json",
-        "scopes": ["https://mail.google.com/"]
+        "scopes": ["https://mail.google.com/"],
     }
     server_config.password = "test_password"
-    
-    with mock.patch.dict(os.environ, {
-        "GMAIL_CLIENT_ID": "env_client_id",
-        "GMAIL_CLIENT_SECRET": "env_client_secret"
-    }):
+
+    with mock.patch.dict(
+        os.environ,
+        {
+            "GMAIL_CLIENT_ID": "env_client_id",
+            "GMAIL_CLIENT_SECRET": "env_client_secret",
+        },
+    ):
         oauth2_config = OAuth2Config.from_server_config(server_config)
-        
+
         assert oauth2_config.client_id == "env_client_id"
         assert oauth2_config.client_secret == "env_client_secret"
 
@@ -117,11 +120,11 @@ def test_load_client_config(temp_credentials_file, sample_client_config):
     config = OAuth2Config(
         credentials_file=temp_credentials_file,
         token_file="token.json",
-        scopes=["https://mail.google.com/"]
+        scopes=["https://mail.google.com/"],
     )
-    
+
     client_config = config.load_client_config()
-    
+
     assert client_config == sample_client_config
     assert config.client_id == sample_client_config["installed"]["client_id"]
     assert config.client_secret == sample_client_config["installed"]["client_secret"]
@@ -134,11 +137,11 @@ def test_load_client_config_with_direct_credentials():
         token_file="token.json",
         scopes=["https://mail.google.com/"],
         client_id="direct_client_id",
-        client_secret="direct_client_secret"
+        client_secret="direct_client_secret",
     )
-    
+
     client_config = config.load_client_config()
-    
+
     assert client_config["installed"]["client_id"] == "direct_client_id"
     assert client_config["installed"]["client_secret"] == "direct_client_secret"
     assert config.client_id == "direct_client_id"
@@ -150,9 +153,9 @@ def test_missing_credentials_file():
     config = OAuth2Config(
         credentials_file="nonexistent.json",
         token_file="token.json",
-        scopes=["https://mail.google.com/"]
+        scopes=["https://mail.google.com/"],
     )
-    
+
     with pytest.raises(FileNotFoundError):
         config.load_client_config()
 
@@ -162,13 +165,13 @@ def test_invalid_credentials_file():
     with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".json") as f:
         f.write("This is not valid JSON")
         temp_file_path = f.name
-    
+
     config = OAuth2Config(
         credentials_file=temp_file_path,
         token_file="token.json",
-        scopes=["https://mail.google.com/"]
+        scopes=["https://mail.google.com/"],
     )
-    
+
     try:
         with pytest.raises(ValueError):
             config.load_client_config()
@@ -183,8 +186,8 @@ def test_no_credentials_file_or_direct_credentials():
     config = OAuth2Config(
         credentials_file="",
         token_file="token.json",
-        scopes=["https://mail.google.com/"]
+        scopes=["https://mail.google.com/"],
     )
-    
+
     with pytest.raises(ValueError, match="No credentials file specified"):
         config.load_client_config()

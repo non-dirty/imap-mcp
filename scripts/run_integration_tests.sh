@@ -64,8 +64,8 @@ if ! grep -q "oauth2:" "$CONFIG_FILE"; then
 fi
 
 # Create a temporary .env file if it doesn't exist
-if [ ! -f ".env.test" ]; then
-  echo -e "${YELLOW}Creating temporary .env.test file for testing${NC}"
+if [ ! -f "tests/fixtures/.env.test" ]; then
+  echo -e "${YELLOW}Creating temporary tests/fixtures/.env.test file for testing${NC}"
   
   # Extract values from config.yaml
   CLIENT_ID=$(grep -A 10 "oauth2:" "$CONFIG_FILE" | grep "client_id:" | head -1 | awk '{print $2}' | tr -d '"' | tr -d "'")
@@ -78,8 +78,8 @@ if [ ! -f ".env.test" ]; then
     exit 1
   fi
   
-  # Create .env.test with credentials
-  cat > .env.test << EOF
+  # Create tests/fixtures/.env.test with credentials
+  cat > tests/fixtures/.env.test << EOF
 # Gmail OAuth2 credentials for integration tests
 GMAIL_CLIENT_ID=$CLIENT_ID
 GMAIL_CLIENT_SECRET=$CLIENT_SECRET
@@ -87,16 +87,16 @@ GMAIL_REFRESH_TOKEN=$REFRESH_TOKEN
 GMAIL_TEST_EMAIL=$TEST_EMAIL
 EOF
   
-  echo -e "${GREEN}Created .env.test with OAuth2 credentials${NC}"
+  echo -e "${GREEN}Created tests/fixtures/.env.test with OAuth2 credentials${NC}"
 fi
 
-# Load environment variables from .env.test
+# Load environment variables from tests/fixtures/.env.test
 echo -e "${BLUE}Loading environment variables for testing...${NC}"
-if [ -f ".env.test" ]; then
-  export $(grep -v '^#' .env.test | xargs)
+if [ -f "tests/fixtures/.env.test" ]; then
+  export $(grep -v '^#' tests/fixtures/.env.test | xargs)
   echo -e "${GREEN}Environment variables loaded successfully${NC}"
 else
-  echo -e "${RED}Error: .env.test file not found${NC}"
+  echo -e "${RED}Error: tests/fixtures/.env.test file not found${NC}"
   exit 1
 fi
 

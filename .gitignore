@@ -20,7 +20,7 @@ wheels/
 .installed.cfg
 *.egg
 
-# Coverage
+# Coverage and testing
 .coverage
 .coverage.*
 coverage_data/
@@ -29,16 +29,16 @@ htmlcov/
 .nox/
 .hypothesis/
 .pytest_cache/
+coverage.json
 
 # Virtual environment
 venv/
 env/
 ENV/
 .env*
-.venv
-uv.lock
+.venv/
 
-# IDE
+# IDE and editors
 .idea/
 .vscode/
 *.swp
@@ -48,28 +48,31 @@ uv.lock
 # Mac OS
 .DS_Store
 
-# OAuth2
+# OAuth2 and credentials
 client_secret_*.json
 token_*.json
 credentials.json
 *.credentials.json
 
-# Configuration
-config.yaml*
+# Configuration files
+config.yaml
+tests/fixtures/test_config.yaml
+tests/fixtures/test_http_config.yaml
+tests/fixtures/.env.test
 
-# Resources 
-# Exclude all files in resources by default
+# Development and AI assistant files
+CLAUDE.md
+.windsurfrules
+
+# Project cleanup
+.review-for-deletion/
+
+# Temporary and output files
+output.yaml
+*.log
+*.tmp
+
+# Resources and references
 resources/
 reference_github/
 mcp-cli/
-
-
-
-# Exclude any sensitive files that might be in resources even if they match above patterns
-#*secret*
-#*key*
-#*credential*
-#*password*
-
-# Secret Design Ideas
-# reference/

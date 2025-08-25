@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 # IMAP MCP Server Development Guide
 
-> **Important**: Before starting any development task, first consult the [DOCUMENTATION_CATALOG.md](./DOCUMENTATION_CATALOG.md) file to identify the most relevant documentation for your task. This catalog provides a comprehensive overview of all documentation files in the project.
+> **Important**: This project uses organized documentation in the `docs/` folder. Key documentation files include setup instructions, Gmail configuration, and PR workflow guides.
 
 ## Environment Setup and Build Commands with `uv`
 - Create virtual environment: `uv venv`
@@ -232,6 +232,78 @@ def test_some_integration_feature(gmail_client):
     # Test implementation
     result = gmail_client.some_operation()
     assert result == expected_value
+```
+
+## Pull Request Requirements
+
+Before creating any pull request to `develop` or `main` branches, you MUST ensure the following:
+
+### Automated Quality Gates
+All PRs will be automatically checked by GitHub Actions. The following checks must PASS:
+
+1. **Code Quality Workflow** (`code_quality.yml`):
+   - **Black formatting**: Code must be formatted with Black
+   - **Import sorting**: Imports must be sorted with isort  
+   - **Type checking**: All code must pass mypy type checking
+   - **Linting**: Code must pass ruff linting checks
+   - Runs on: Python 3.10 and 3.11
+
+2. **Tests Workflow** (`tests.yml`):
+   - **Unit tests**: All tests must pass with `uv run pytest`
+   - **Coverage requirement**: Minimum 60% test coverage (will fail PR if below)
+   - **Integration test syntax**: Integration tests must have valid syntax
+   - **Coverage reporting**: Automatic PR comment with coverage percentage
+   - Runs on: Python 3.10 and 3.11
+
+### Pre-PR Checklist
+Before creating a PR, run these commands locally to avoid failures:
+
+```bash
+# 1. Code Quality (must all pass)
+uv run black .                  # Format code
+uv run isort .                  # Sort imports  
+uv run mypy imap_mcp/           # Type check
+uv run ruff check .             # Lint code
+
+# 2. Tests (must pass with adequate coverage)
+uv run pytest --cov=imap_mcp   # Run tests with coverage
+# Ensure coverage is >= 60%
+
+# 3. Integration Tests (syntax check)
+uv run pytest tests/integration/ --collect-only  # Verify syntax
+```
+
+### Branch Protection Rules
+- **Direct pushes blocked**: Cannot push directly to `develop` or `main`
+- **PR required**: All changes must go through pull request review
+- **Status checks required**: All GitHub Actions workflows must pass
+- **Up-to-date branches**: PR branch must be current with target branch
+
+### PR Creation Commands
+```bash
+# Create feature branch
+git checkout -b feature/issue-[NUMBER]-[description]
+
+# Create PR to develop branch (normal development)
+gh pr create --base develop --title "Feature: [DESCRIPTION]" --body "Closes #[NUMBER]"
+
+# Create PR to main branch (releases only)  
+gh pr create --base main --title "Release: [VERSION]" --body "Release notes..."
+```
+
+### Coverage Requirements
+- **Minimum threshold**: 60% overall coverage
+- **New code**: Should aim for >80% coverage on new functionality
+- **Test types**: Both unit tests and integration test syntax validation required
+- **Failure handling**: PR will be blocked if coverage drops below 60%
+
+### Important Notes
+- **Never bypass checks**: Do not use admin privileges to merge failing PRs
+- **Fix locally first**: Address all issues locally before pushing to avoid CI costs
+- **Test thoroughly**: Integration tests should work even if not run in CI
+- **Documentation**: Update relevant docs in `docs/` folder when needed
+
+These requirements ensure code quality, prevent regressions, and maintain the professional standard of this community fork.
 
 ## Development Efficiency Strategies
 
