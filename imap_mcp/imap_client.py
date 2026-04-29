@@ -647,3 +647,66 @@ class ImapClient:
         except Exception as e:
             logger.error(f"Failed to save draft: {e}")
             return None
+    
+    def fetch_raw_email(self, uid: int, folder: str = "INBOX") -> Optional[bytes]:
+        """Fetch the raw email message bytes.
+        
+        Args:
+            uid: Email UID
+            folder: Folder to fetch from
+            
+        Returns:
+            Raw email bytes or None if not found
+            
+        Raises:
+            ConnectionError: If not connected and connection fails
+        """
+        self.ensure_connected()
+        self.select_folder(folder, readonly=True)
+        
+        # Fetch raw message using BODY.PEEK[] to avoid setting \Seen flag
+        result = self.client.fetch([uid], ["BODY.PEEK[]"])
+        
+        if not result or uid not in result:
+            logger.warning(f"Message with UID {uid} not found in folder {folder}")
+            return None
+        
+        raw_message = result[uid][b"BODY[]"]
+        return raw_message
+    
+    def append_email(
+        self, 
+        folder: str, 
+        message_bytes: bytes, 
+        flags: Optional[List[str]] = None
+    ) -> bool:
+        """Append an email message to a folder.
+        
+        This is useful for cross-account transfers or restoring emails.
+        
+        Args:
+            folder: Target folder name
+            message_bytes: Raw email message as bytes
+            flags: List of IMAP flags to set (e.g., ['\\Seen', '\\Flagged'])
+            
+        Returns:
+            True if successful, False otherwise
+            
+        Raises:
+            ConnectionError: If not connected and connection fails
+        """
+        self.ensure_connected()
+        
+        try:
+            # Convert flags to tuple format expected by IMAP
+            imap_flags = tuple(flags) if flags else ()
+            
+            # Append the message
+            response = self.client.append(folder, message_bytes, flags=imap_flags)
+            
+            logger.info(f"Email appended to {folder}")
+            return True
+            
+        except Exception as e:
+            logger.error(f"Failed to append email to {folder}: {e}")
+            return False

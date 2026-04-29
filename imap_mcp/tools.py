@@ -543,3 +543,73 @@ def register_tools(mcp: FastMCP, imap_client: ImapClient) -> None:
             result["message"] = f"Error: {e}"
         
         return result
+    
+    @mcp.tool()
+    async def transfer_email_cross_account(
+        source_folder: str,
+        source_uid: int,
+        target_account_host: str,
+        target_account_username: str,
+        target_account_password: str,
+        target_folder: str,
+        ctx: Context,
+        target_account_port: int = 993,
+        target_account_use_ssl: bool = True,
+        move: bool = False,
+        preserve_flags: bool = True,
+    ) -> Dict[str, Any]:
+        """Transfer an email from the current account to a different IMAP account.
+        
+        This tool enables cross-account email transfers (copy or move operations).
+        The source account is the current MCP server instance's account.
+        
+        Args:
+            source_folder: Source folder name in current account
+            source_uid: UID of email to transfer
+            target_account_host: IMAP hostname of target account (e.g., mail.example.com)
+            target_account_username: Username/email for target account
+            target_account_password: Password for target account
+            target_folder: Destination folder name in target account
+            ctx: MCP context
+            target_account_port: IMAP port for target account (default: 993)
+            target_account_use_ssl: Whether target account uses SSL (default: True)
+            move: If True, delete from source after copying (default: False)
+            preserve_flags: If True, preserve flags like Seen, Flagged (default: True)
+            
+        Returns:
+            Dictionary with transfer status and details
+        """
+        from imap_mcp.cross_account import CrossAccountTransfer
+        from imap_mcp.config import ImapConfig
+        
+        # Get source client from current MCP context
+        source_client = get_client_from_context(ctx)
+        source_config = source_client.config
+        
+        # Create target account config
+        target_config = ImapConfig(
+            host=target_account_host,
+            port=target_account_port,
+            username=target_account_username,
+            password=target_account_password,
+            use_ssl=target_account_use_ssl,
+        )
+        
+        # Perform the transfer
+        try:
+            with CrossAccountTransfer(source_config, target_config) as transfer:
+                result = transfer.transfer_email(
+                    source_folder=source_folder,
+                    source_uid=source_uid,
+                    target_folder=target_folder,
+                    move=move,
+                    preserve_flags=preserve_flags,
+                )
+                return result
+                
+        except Exception as e:
+            logger.error(f"Cross-account transfer failed: {e}")
+            return {
+                "status": "error",
+                "message": f"Transfer failed: {str(e)}"
+            }
