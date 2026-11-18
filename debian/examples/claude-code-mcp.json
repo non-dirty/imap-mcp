@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "courier": {
+      "command": "courier",
+      "args": ["mcp", "--config", "/path/to/config.toml"],
+      "env": {
+        "IMAP_PASSWORD": "your_secure_password"
+      }
+    }
+  }
+}

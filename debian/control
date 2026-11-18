@@ -1,0 +1,36 @@
+Source: courier
+Section: mail
+Priority: optional
+Maintainer: Weiwu Zhang <a@colourful.land>
+Build-Depends:
+ debhelper-compat (= 13),
+ dh-python,
+ pybuild-plugin-pyproject,
+ python3-all,
+ python3-setuptools,
+Standards-Version: 4.6.2
+Homepage: https://github.com/overseers-desk/courier
+Rules-Requires-Root: no
+
+Package: courier
+Architecture: all
+Depends:
+ ${python3:Depends},
+ ${misc:Depends},
+ python3 (>= 3.11),
+ python3-imapclient,
+ python3-markdown-it,
+ python3-typer,
+ python3-requests,
+ python3-dotenv,
+ python3-sievelib,
+Suggests:
+ python3-flask,
+Description: Email toolkit for AI assistants and command-line scripting
+ Courier provides CLI commands for searching, reading, moving, flagging,
+ and replying to emails over IMAP. It also offers an MCP (Model Context
+ Protocol) server mode for integration with AI assistants.
+ .
+ The Debian package provides all CLI commands. The MCP server subcommand
+ requires the python3-mcp package which is not yet available in Debian;
+ users who need MCP mode should install via pipx or Homebrew instead.

@@ -1,0 +1,105 @@
+.TH COURIER 1 "April 2026" "courier 1.0.3" "User Commands"
+.SH NAME
+courier \- email toolkit for AI assistants and command\-line scripting
+.SH SYNOPSIS
+.B courier
+[\fB\-\-config\fR \fIFILE\fR]
+[\fB\-\-account\fR \fINAME\fR]
+[\fB\-\-verbose\fR]
+\fICOMMAND\fR [\fIARGS\fR]
+.SH DESCRIPTION
+.B courier
+provides CLI commands for searching, reading, moving, flagging, and
+replying to emails over IMAP. It can also run an MCP (Model Context
+Protocol) server for integration with AI assistants.
+.SH GLOBAL OPTIONS
+.TP
+\fB\-c\fR, \fB\-\-config\fR \fIFILE\fR
+Path to TOML configuration file. May also be set via the
+\fBCOURIER_CONFIG\fR environment variable.
+.TP
+\fB\-a\fR, \fB\-\-account\fR \fINAME\fR
+Account name for multi\-account configurations. Uses the default account
+if omitted.
+.TP
+\fB\-v\fR, \fB\-\-verbose\fR
+Enable verbose (debug) logging.
+.SH COMMANDS
+.TP
+\fBlist\-accounts\fR
+List configured email accounts.
+.TP
+\fBstatus\fR
+Show IMAP server status and configuration.
+.TP
+\fBfolders\fR
+List available email folders.
+.TP
+\fBsearch\fR [\fIQUERY\fR] [\fB\-\-folder\fR \fIFOLDER\fR] [\fB\-\-limit\fR \fIN\fR]
+Search for emails. Supports Gmail\-style queries (e.g.\&
+\fIfrom:alice subject:invoice\fR), bare\-word text search, and raw IMAP
+queries prefixed with \fIimap:\fR.
+.TP
+\fBread\fR \fB\-\-folder\fR \fIF\fR \fB\-\-uid\fR \fIUID\fR
+Read an email's content including headers, body, and attachment list.
+.TP
+\fBmove\fR \fB\-\-folder\fR \fIF\fR \fB\-\-uid\fR \fIUID\fR \fB\-\-target\fR \fITARGET\fR
+Move an email to another folder.
+.TP
+\fBcopy\fR \fB\-\-from\-account\fR \fINAME\fR \fB\-\-from\-folder\fR \fIF\fR \fB\-\-uid\fR \fIUID\fR [\fB\-\-to\-folder\fR \fIF\fR] [\fB\-\-move\fR] [\fB\-\-preserve\-flags\fR]
+Copy an email from one account into another. The global \fB\-a\fR selects
+the destination account.
+.TP
+\fBmark\-read\fR \fB\-\-folder\fR \fIF\fR \fB\-\-uid\fR \fIUID\fR
+Mark an email as read.
+.TP
+\fBmark\-unread\fR \fB\-\-folder\fR \fIF\fR \fB\-\-uid\fR \fIUID\fR
+Mark an email as unread.
+.TP
+\fBflag\fR \fB\-\-folder\fR \fIF\fR \fB\-\-uid\fR \fIUID\fR [\fB\-\-unflag\fR]
+Flag (star) an email, or remove the flag with \fB\-\-unflag\fR.
+.TP
+\fBdelete\fR \fB\-\-folder\fR \fIF\fR \fB\-\-uid\fR \fIUID\fR
+Delete an email.
+.TP
+\fBtriage\fR \fB\-\-folder\fR \fIF\fR \fB\-\-uid\fR \fIUID\fR \fIACTION\fR [\fB\-\-target\-folder\fR \fIF\fR] [\fB\-\-notes\fR \fITEXT\fR]
+Triage an email with a given action (move, read, unread, flag, unflag,
+delete).
+.TP
+\fBattachments\fR \fB\-\-folder\fR \fIF\fR \fB\-\-uid\fR \fIUID\fR
+List attachments for an email.
+.TP
+\fBsave\fR \fB\-\-folder\fR \fIF\fR \fB\-\-uid\fR \fIUID\fR \fB\-\-identifier\fR \fINAME\fR \fB\-\-save\-path\fR \fIPATH\fR
+Download an attachment by filename or numeric index.
+.TP
+\fBexport\fR \fB\-\-folder\fR \fIF\fR \fB\-\-uid\fR \fIUID\fR \fB\-\-save\-path\fR \fIPATH\fR
+Export email HTML content to a standalone file with embedded images.
+.TP
+\fBlinks\fR \fB\-\-folder\fR \fIF\fR \fB\-\-uid\fR \fIUID\fR [\fB\-\-uid\fR \fIUID\fR ...]
+Extract all links from email HTML content.
+.TP
+\fBreply\fR \fB\-\-folder\fR \fIF\fR \fB\-\-uid\fR \fIUID\fR \fB\-\-body\fR \fITEXT\fR [\fIOPTIONS\fR]
+Draft a reply to an email. By default saves to the IMAP drafts folder.
+With \fB\-\-output\fR, writes raw RFC 822 to a file or stdout (\fB\-\fR).
+.TP
+\fBaccept\-invite\fR \fB\-\-folder\fR \fIF\fR \fB\-\-uid\fR \fIUID\fR [\fB\-\-availability\-mode\fR \fIMODE\fR]
+Process a meeting invite and create a draft reply.
+.TP
+\fBmcp\fR [\fB\-\-config\fR \fIFILE\fR] [\fB\-\-debug\fR] [\fB\-\-dev\fR] [\fB\-\-version\fR]
+Start the MCP server. Requires the optional \fBmcp\fR Python package.
+.SH ENVIRONMENT
+.TP
+\fBCOURIER_CONFIG\fR
+Path to the TOML configuration file, used when \fB\-\-config\fR is not
+given.
+.SH FILES
+.TP
+.I ~/.config/courier/config.toml
+Default configuration file. See
+.I /usr/share/doc/courier/examples/config.sample.toml
+for a sample.
+.SH AUTHOR
+Weiwu Zhang
+.SH SEE ALSO
+.BR imap (7),
+.BR python3 (1)

@@ -24,6 +24,7 @@ wheels/
 .coverage
 .coverage.*
 coverage_data/
+coverage.json
 htmlcov/
 .tox/
 .nox/
@@ -36,7 +37,6 @@ env/
 ENV/
 .env*
 .venv
-uv.lock
 
 # IDE
 .idea/
@@ -55,7 +55,7 @@ credentials.json
 *.credentials.json
 
 # Configuration
-config.yaml*
+config.toml
 
 # Resources 
 # Exclude all files in resources by default
@@ -73,3 +73,17 @@ mcp-cli/
 
 # Secret Design Ideas
 # reference/
+
+# Debian build artifacts
+debian/.debhelper/
+debian/debhelper-build-stamp
+debian/files
+debian/courier.postinst.debhelper
+debian/courier.prerm.debhelper
+debian/courier.substvars
+debian/courier/
+.pybuild/
+
+# RPM build artifacts
+*.rpm
+*.deb

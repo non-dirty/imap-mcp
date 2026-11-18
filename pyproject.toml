@@ -3,63 +3,67 @@ requires = ["setuptools>=42", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "imap-mcp"
-version = "0.1.0"
-description = "IMAP Model Context Protocol server for interactive email processing"
+name = "courier"
+version = "1.3.0"
+description = "Email toolkit for AI assistants and command-line scripting"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = {text = "MIT"}
 authors = [
-    {name = "GitHub user", email = "example@example.com"}
+    {name = "Weiwu Zhang"}
 ]
+keywords = ["email", "imap", "mcp", "ai", "cli", "gmail", "automation"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
 ]
 dependencies = [
-    "mcp>=0.1.0",
-    "imapclient>=2.2.0",
-    "email-validator>=1.1.3",
-    "pyyaml>=6.0",
-    "python-dotenv>=0.19.0",
-    "pytest>=8.3.5",
-    "pytest-cov>=6.0.0",
-    "pytest-asyncio>=0.25.3",
-    "requests>=2.32.3",
-    "google-auth>=2.38.0",
-    "ruff>=0.11.2",
-    "google-auth-oauthlib>=1.2.1",
-    "flask>=3.1.0",
+    "imapclient>=3.0.0",
+    "markdown-it-py>=3.0.0",
+    "python-dotenv>=1.0.0",
+    "requests>=2.32.0",
+    "sievelib>=1.5",
+    "typer>=0.15.0",
 ]
 
 [project.optional-dependencies]
+mcp = [
+    "flask>=3.1.0",
+    "mcp>=1.0.0",
+]
 dev = [
-    "pytest>=7.0.0",
-    "pytest-cov>=3.0.0",
-    "pytest-asyncio>=0.19.0",
+    "pytest>=8.0.0",
+    "pytest-cov>=6.0.0",
+    "pytest-asyncio>=0.25.0",
+    "ruff>=0.11.0",
     "black>=23.0.0",
     "isort>=5.10.0",
     "mypy>=0.982",
-    "flake8>=5.0.0",
     "pre-commit>=2.19.0",
 ]
 
-[project.urls]
-Homepage = "https://github.com/non-dirty/imap-mcp"
-Issues = "https://github.com/non-dirty/imap-mcp/issues"
+[project.scripts]
+courier = "courier.__main__:main"
 
-[tool.setuptools]
-packages = ["imap_mcp"]
+[project.urls]
+Homepage = "https://github.com/overseers-desk/courier"
+Issues = "https://github.com/overseers-desk/courier/issues"
+Author = "https://www.linkedin.com/in/weiwuzhang/"
+
+[tool.setuptools.packages.find]
+include = ["courier*"]
+
+[tool.setuptools.package-data]
+courier = ["config.sample.toml"]
 
 [tool.black]
 line-length = 88
-target-version = ["py310"]
+target-version = ["py311"]
 include = '\.pyi?$'
 
 [tool.isort]
@@ -67,7 +71,7 @@ profile = "black"
 line_length = 88
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.11"
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = true
@@ -78,3 +82,22 @@ testpaths = ["tests"]
 python_files = "test_*.py"
 python_functions = "test_*"
 python_classes = "Test*"
+markers = [
+    "unit: Unit tests (default)",
+    "integration: Integration tests requiring actual services",
+    "gmail: Tests specific to Gmail integration",
+    "oauth2: Tests using OAuth2 authentication",
+    "app_password: Tests using app password authentication",
+    "slow: Tests that take a long time to run",
+    "script_test: Tests for scripts in the scripts directory",
+]
+log_cli = true
+log_cli_level = "ERROR"
+log_format = "%(asctime)s %(levelname)s %(message)s"
+log_date_format = "%Y-%m-%d %H:%M:%S"
+addopts = "-v"
+
+[dependency-groups]
+dev = [
+    "types-requests>=2.33.0.20260402",
+]
